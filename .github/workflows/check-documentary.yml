@@ -1,0 +1,25 @@
+name: Check documentary renewal
+on:
+  push:
+    branches: [test/documentary-renewal]
+permissions:
+  contents: read
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/test/documentary-renewal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Load pinned validator
+        run: |
+          curl -fsS --max-time 30 https://raw.githubusercontent.com/etumen/super-kanallar/50b099588d4f1b905d88b9c60bbce1a132da02e1/refresh.py -o refresh.py
+          echo "b04e5e55e735956d61e7f4d9eda2d625fd36da93842d382b8525715a949d1ba5  refresh.py" | sha256sum -c -
+      - run: python -m unittest -v test_documentaries
+      - name: Verify channel URLs and media
+        run: python sync_documentaries.py
