@@ -1,46 +1,26 @@
-name: Documentary network check
+name: Check documentary renewal
 on:
   push:
     branches: [test/documentary-renewal]
-permissions: {}
+permissions:
+  contents: read
 jobs:
-  check:
+  sync:
+    if: github.ref == 'refs/heads/test/documentary-renewal'
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 15
     steps:
-      - name: Compare fixed URL hashes without publishing streams
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Load pinned validator
         run: |
           curl -fsS --max-time 30 https://raw.githubusercontent.com/etumen/super-kanallar/50b099588d4f1b905d88b9c60bbce1a132da02e1/refresh.py -o refresh.py
-          curl -fsS --max-time 30 https://raw.githubusercontent.com/OwnerPlugins/vavoo/9713cb0fa/usr/lib/enigma2/python/Plugins/Extensions/vavoo/vavoo_proxy.py -o upstream.txt
-          python3 - <<'PY'
-          targets={'DISCOVERY CHANNEL (7)': '5b228c0a9f45b3e04b6a3e34', 'DISCOVERY ID (7)': '3b5cbd08027c246ce5820595', 'HISTORY CHANNEL (7)': '626f441570a1a3f2087cb8cd', 'LOVE NATURE (7)': '763faded9907eb46684290bc', 'NAT GEO (7)': '72971466554ea8a45dbb407b', 'NAT GEO WILD (7)': '5b80b868561e92830f1b882b', 'TRT BELGESEL (7)': '07b94cfe32791ee1850761db', 'YABAN TV (7)': 'ab9420aafb2b3a7f2997fbc4', 'AGRO TV (6)': '8950fd9809237940a8a84390', 'NAT GEO (6)': '89503584eae30e6dc645b30c', 'NAT GEO WILD (6)': '95d5b0c135870834e27969b5', 'TARIH TV (6)': '1983b8b835998a81b086a0f5', 'TRT BELGESEL (6)': '8fa24d40b99c71d9c14814d3', 'TRT GENÇ (6)': 'c51c5cbbeeee99e57a97944b', 'YABAN (6)': '878a547c91072392075f3493', '4K TR: DISCOVERY CHANNEL HD (1)': '282882ca24347123024e1344', '4K TR: LOVE NATURE HD (1)': '4f2ab699dc048c7f44862478', '4K TR: NATIONAL GEOGRAPHIC HD (1)': '5cf479387cf643bf7d0a0e8f', '4K TR: NATIONAL GEOGRAPHIC WILD HD (1)': 'aee64222efe0af958ad191c1', 'BBC EARTH HD (1)': '39b10bd8a375d4c690dd5aad', 'DISCOVERY CHANNEL HD+ (1)': 'e88abc1cf5c32b0189c16a40', 'DISCOVERY ID (1)': 'd24da153f9e27b54f49ca08c', 'HISTORY HD (1)': 'd032c51032ccfcb86d1e07f7', 'LOVE NATURE HD (1)': 'b75b52e9b841a6eadf1004c5', 'LOVE NATURE HD+ (1)': 'd84fb813fd84fee89c25700b', 'NAT GEO WILD HD (1)': '46b21541edf01abbd984e56a', 'NAT GEO WILD HD+ (1)': 'e47916d5b15ed7379f75985d', 'NATIONAL GEOGRAPHIC HD+ (1)': 'cf20e1592766c5a2962d6369', 'YABAN TV HD (1)': '97f115f9fee010dbd9ba4f62'}
-          import sys,json,hashlib,types,concurrent.futures as cf,urllib.parse as url,ast
-          code=open('refresh.py','rb').read()
-          s=open('upstream.txt','rb').read()
-          assert hashlib.sha256(s).hexdigest()=='cb5dc027c2cb7d56342454588fa9663265160cd46db1f2da6c1c0d989d2fff20'
-          path=next(ast.literal_eval(f.value) for f in ast.parse(s).body if isinstance(f,ast.Assign) and getattr(f.targets[0],'id','')=='VAVOO_INDEX_PATH')
-          assert path.startswith('/') and not path.startswith('//')
-          assert hashlib.sha256(code).hexdigest()=='b04e5e55e735956d61e7f4d9eda2d625fd36da93842d382b8525715a949d1ba5'
-          r=types.ModuleType('refresh');sys.modules['refresh']=r;exec(code,r.__dict__)
-          import http.client
-          def catalog():
-           c=http.client.HTTPSConnection('vavoo.to',timeout=16)
-           try:
-            c.request('GET',path,headers={'Accept':'application/json'})
-            res=c.getresponse()
-            assert res.status==200
-            return [e for e in json.loads(res.read(25000000)) if e.get('group')=='Turkey']
-           finally:c.close()
-          def valid(u):
-           return u.startswith('https://vavoo.to/') and not url.urlsplit(u).query and not url.urlsplit(u).fragment
-          def fp(u):return hashlib.sha256(u.encode()).hexdigest()[:24]
-
-          index={fp(e['url']):e['url'] for e in catalog() if valid(e.get('url',''))}
-          def test(item):
-           n,h=item
-           if h not in index:return n,'not in index'
-           try:return n,r.probe(index[h],())
-           except Exception as ex:return n,type(ex).__name__
-          with cf.ThreadPoolExecutor(3) as pool:
-           for n,t in pool.map(test,targets.items()):print('CHECK',n,t,flush=True)
-          PY
+          echo "b04e5e55e735956d61e7f4d9eda2d625fd36da93842d382b8525715a949d1ba5  refresh.py" | sha256sum -c -
+      - run: python -m unittest -v test_documentaries
+      - name: Verify channel URLs and media
+        run: python sync_documentaries.py
+      - run: python -c "from test_documentaries import live_recovery; live_recovery()"
