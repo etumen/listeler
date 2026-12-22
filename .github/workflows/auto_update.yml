@@ -1,39 +1,46 @@
 name: Update SporB Generated Channel List
-
 on:
   schedule:
-    # Her 3 saatte bir otomatik çalışır
-    - cron: '0 */3 * * *'
-  workflow_dispatch: # GitHub arayüzünden manuel "Run workflow" butonuyla tetiklemek için
+    - cron: '37 2-23/3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: refresh-kanallar.m3u8
+  cancel-in-progress: false
 
 jobs:
-  build:
+  sync:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-
+    timeout-minutes: 15
     steps:
-      - name: Repoyu Klonla
-        uses: actions/checkout@v4
-
-      - name: Python Ortamını Kur
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
         with:
-          python-version: '3.10'
-
-      - name: Bağımlılıkları ve Playwright Tarayıcısını Kur
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Load pinned validator
         run: |
-          python -m pip install --upgrade pip
-          pip install playwright requests
-          playwright install chromium
-
-      - name: M3U8 Güncelleme Betiğini Çalıştır
+          curl -fsS --max-time 30 https://raw.githubusercontent.com/etumen/super-kanallar/50b099588d4f1b905d88b9c60bbce1a132da02e1/refresh.py -o refresh.py
+          echo "b04e5e55e735956d61e7f4d9eda2d625fd36da93842d382b8525715a949d1ba5  refresh.py" | sha256sum -c -
+      - name: Generate candidates without touching the live file
+        timeout-minutes: 4
+        continue-on-error: true
         run: |
-          python update_list.py
-
-      - name: Değişiklikleri GitHub Reposuna Push Et
+          python -m pip install playwright requests
+          playwright install chromium --with-deps
+          PLAYLIST_OUTPUT=candidate.m3u timeout 135s python update_list.py > "$RUNNER_TEMP/generator.log" 2>&1
+      - name: Verify channel URLs and media
+        run: python refresh.py kanallar.m3u8
+      - name: Publish only the checked file
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add kanallar.m3u8
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto update kanallar.m3u8" && git push)
+          set -eu
+          file=kanallar.m3u8
+          git diff --quiet -- "$file" && exit 0
+          sha=$(git rev-parse "HEAD:$file")
+          base64 -w0 "$file" | jq -Rs --arg sha "$sha" --arg msg "Refresh verified streams in $file" '{content:.,sha:$sha,branch:"main",message:$msg}' | gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$file" --input - --jq .commit.sha

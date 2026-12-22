@@ -11,7 +11,8 @@ BASE_DOMAIN_SUFFIX = ".xyz"
 START_INDEX = 1087
 MAX_TRY_COUNT = 30  
 
-OUTPUT_FILE = "kanallar.m3u8"
+import os
+OUTPUT_FILE = os.environ.get("PLAYLIST_OUTPUT", "kanallar.m3u8")
 BEIN_LOGO = "https://resmim.net/cdn/2026/07/22/ETtrXH.png"
 
 CHANNELS = [
@@ -127,8 +128,8 @@ def build_m3u():
     stream_cdn = extract_cdn_from_player(active_main_url)
 
     if not stream_cdn:
-        print("[!] Özel CDN bulunamadı, ana domain kullanılıyor.")
-        stream_cdn = active_main_url
+        print("[!] Özel CDN bulunamadı. Eski adresler korunuyor.")
+        raise RuntimeError("No verified stream CDN found")
 
     print(f"[✓] Tam Doğru Yayın Sunucusu: {stream_cdn}")
 
