@@ -8,13 +8,21 @@
 #EXTINF:-1 tvg-name="BeIN Sports 1" tvg-logo="https://resmim.net/cdn/2026/07/22/ETtrXH.png" group-title="BeinSports",BeIN Sports 1
 https://g1b.d72577a9dd0ec74.cfd/patron/mono.m3u8
 #EXTINF:-1 tvg-name="BeIN Sports 2" tvg-logo="https://resmim.net/cdn/2026/07/22/ETtrXH.png" group-title="BeinSports",BeIN Sports 2
-https://g1b.d72577a9dd0ec74.cfd/b2/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamlivebs2.m3u8
 #EXTINF:-1 tvg-name="BeIN Sports 3" tvg-logo="https://resmim.net/cdn/2026/07/22/ETtrXH.png" group-title="BeinSports",BeIN Sports 3
-https://g1b.d72577a9dd0ec74.cfd/b3/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamlivebs3.m3u8
 #EXTINF:-1 tvg-name="BeIN Sports 4" tvg-logo="https://resmim.net/cdn/2026/07/22/ETtrXH.png" group-title="BeinSports",BeIN Sports 4
-https://g1b.d72577a9dd0ec74.cfd/b4/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamlivebs4.m3u8
 #EXTINF:-1 tvg-name="BeIN Sports 5" tvg-logo="https://resmim.net/cdn/2026/07/22/ETtrXH.png" group-title="BeinSports",BeIN Sports 5
-https://g1b.d72577a9dd0ec74.cfd/b5/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamlivebs5.m3u8
 #EXTINF:-1 tvg-name="BeIN Sports 1 Max" tvg-logo="https://resmim.net/cdn/2026/07/22/ETtrXH.png" group-title="BeinSports",BeIN Sports 1 Max
 https://g1b.d72577a9dd0ec74.cfd/bm1/mono.m3u8
 #EXTINF:-1 tvg-name="BeIN Sports 2 Max" tvg-logo="https://resmim.net/cdn/2026/07/22/ETtrXH.png" group-title="BeinSports",BeIN Sports 2 Max
@@ -28,25 +36,43 @@ https://g1b.d72577a9dd0ec74.cfd/exn3/mono.m3u8
 #EXTINF:-1 tvg-name="Exxen Sports 4" tvg-logo="" group-title="Exxen",Exxen Sports 4
 https://g1b.d72577a9dd0ec74.cfd/exn4/mono.m3u8
 #EXTINF:-1 tvg-name="S Sports 1" tvg-logo="" group-title="S Sports",S Sports 1
-https://g1b.d72577a9dd0ec74.cfd/ss/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamlivess1.m3u8
 #EXTINF:-1 tvg-name="S Sports 2" tvg-logo="" group-title="S Sports",S Sports 2
-https://g1b.d72577a9dd0ec74.cfd/ss2/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamlivess2.m3u8
 #EXTINF:-1 tvg-name="Tivibu Sports" tvg-logo="" group-title="Tivibu",Tivibu Sports
-https://g1b.d72577a9dd0ec74.cfd/t1/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamlivets.m3u8
 #EXTINF:-1 tvg-name="Tivibu Sports 2" tvg-logo="" group-title="Tivibu",Tivibu Sports 2
-https://g1b.d72577a9dd0ec74.cfd/t2/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamlivets2.m3u8
 #EXTINF:-1 tvg-name="Tivibu Sports 3" tvg-logo="" group-title="Tivibu",Tivibu Sports 3
 https://g1b.d72577a9dd0ec74.cfd/t3/mono.m3u8
 #EXTINF:-1 tvg-name="Tivibu Sports 4" tvg-logo="" group-title="Tivibu",Tivibu Sports 4
-https://g1b.d72577a9dd0ec74.cfd/t4/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamlivets4.m3u8
 #EXTINF:-1 tvg-name="Smart Spor" tvg-logo="" group-title="Smart Sports",Smart Spor
-https://g1b.d72577a9dd0ec74.cfd/smarts/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamlivesm1.m3u8
 #EXTINF:-1 tvg-name="Smart Spor 2" tvg-logo="" group-title="Smart Sports",Smart Spor 2
-https://g1b.d72577a9dd0ec74.cfd/sms2/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamlivesm2.m3u8
 #EXTINF:-1 tvg-name="TRT Spor" tvg-logo="" group-title="TRT",TRT Spor
-https://g1b.d72577a9dd0ec74.cfd/trtspor/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamlivetrts.m3u8
 #EXTINF:-1 tvg-name="TRT Spor Yıldız" tvg-logo="" group-title="TRT",TRT Spor Yıldız
-https://g1b.d72577a9dd0ec74.cfd/trtspor2/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamlivetrtsy.m3u8
 #EXTINF:-1 tvg-name="NBA TV" tvg-logo="" group-title="NBA",NBA TV
 https://g1b.d72577a9dd0ec74.cfd/nbatv/mono.m3u8
 #EXTINF:-1 tvg-name="Eurosport 1" tvg-logo="" group-title="Eurosport",Eurosport 1
@@ -54,15 +80,23 @@ https://g1b.d72577a9dd0ec74.cfd/eu1/mono.m3u8
 #EXTINF:-1 tvg-name="Eurosport 2" tvg-logo="" group-title="Eurosport",Eurosport 2
 https://g1b.d72577a9dd0ec74.cfd/eu2/mono.m3u8
 #EXTINF:-1 tvg-name="A Spor" tvg-logo="" group-title="Ulusal",A Spor
-https://g1b.d72577a9dd0ec74.cfd/as/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamliveas.m3u8
 #EXTINF:-1 tvg-name="ATV" tvg-logo="" group-title="Ulusal",ATV
-https://g1b.d72577a9dd0ec74.cfd/atv/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamliveatv.m3u8
 #EXTINF:-1 tvg-name="TV8" tvg-logo="" group-title="Ulusal",TV8
 https://g1b.d72577a9dd0ec74.cfd/tv8/mono.m3u8
 #EXTINF:-1 tvg-name="TV8.5" tvg-logo="" group-title="Ulusal",TV8.5
-https://g1b.d72577a9dd0ec74.cfd/tv85/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamlivetv85.m3u8
 #EXTINF:-1 tvg-name="FB TV" tvg-logo="" group-title="Diğer",FB TV
-https://g1b.d72577a9dd0ec74.cfd/fbtv/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamlivefbtv.m3u8
 #EXTINF:-1 tvg-name="GS TV" tvg-logo="" group-title="Diğer",GS TV
 https://g1b.d72577a9dd0ec74.cfd/gstv/mono.m3u8
 #EXTINF:-1 tvg-name="TJK TV" tvg-logo="" group-title="Yarış",TJK TV
