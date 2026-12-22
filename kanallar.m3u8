@@ -52,7 +52,9 @@ https://andro.evrenesoglu101.click/checklist/androstreamlivets.m3u8
 #EXT-X-REFERER:https://andro.evrenesoglu101.click/
 https://andro.evrenesoglu101.click/checklist/androstreamlivets2.m3u8
 #EXTINF:-1 tvg-name="Tivibu Sports 3" tvg-logo="" group-title="Tivibu",Tivibu Sports 3
-https://g1b.d72577a9dd0ec74.cfd/t3/mono.m3u8
+#EXT-X-ORIGIN:https://andro.evrenesoglu101.click
+#EXT-X-REFERER:https://andro.evrenesoglu101.click/
+https://andro.evrenesoglu101.click/checklist/androstreamlivets3.m3u8
 #EXTINF:-1 tvg-name="Tivibu Sports 4" tvg-logo="" group-title="Tivibu",Tivibu Sports 4
 #EXT-X-ORIGIN:https://andro.evrenesoglu101.click
 #EXT-X-REFERER:https://andro.evrenesoglu101.click/
