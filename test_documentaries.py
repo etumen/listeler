@@ -47,3 +47,32 @@ class Renewal(unittest.TestCase):
         data = b'#EXTINF:-1 tvg-id="LoveNature.ca@HD",Love Nature\nhttps://example.org/x\n#EXTINF:-1 tvg-id="TarihTV.tr@HD",Tarih TV\nhttps://example.org/t'
         with patch.object(r, 'fetch', return_value=('', data)):
             self.assertEqual([x.name for x in s.directory('test')], ['tarihtv'])
+
+    def test_primary_replacement(self):
+        target = next(e for e in rows if e.name == 'BBC earth')
+        primary = r.parse(original.replace(target.link, 'https://example.org/fresh', 1))
+        result, stats, _ = s.build(original, primary, [], lambda _: 'OK', lambda *_: True)
+        self.assertEqual(stats['primary'], 1)
+        self.assertEqual(result, original.replace(target.link, 'https://example.org/fresh', 1))
+
+    def test_reject_unconfirmed(self):
+        new = entry('History', 'new')
+        result, _, _ = s.build(original, ([], []), [[new]],
+                               lambda x: 'OK' if x == new or x.name == 'Agro Tv' else 'TLS',
+                               lambda *_: False)
+        self.assertEqual(original, result)
+
+
+def live_recovery():
+    # In-memory only. Never write the deliberately broken input to the playlist.
+    broken = original
+    for row in rows:
+        if s.station(row.name) == 'agrotv':
+            broken = broken.replace(row.link, 'https://example.invalid/missing.m3u8')
+    assert broken != original
+    candidates = s.directory('https://raw.githubusercontent.com/iptv-org/iptv/master/streams/tr.m3u')
+    result, stats, _ = s.build(broken, ([], []), [candidates])
+    recovered = next(x for x in r.parse(result)[1] if s.station(x.name) == 'agrotv')
+    assert stats['fallback'] and r.status(recovered) == 'OK'
+    assert any(x.link == recovered.link and s.station(x.name) == 'agrotv' for x in candidates)
+    print('OK live Agro TV recovery from TR directory with primary offline')

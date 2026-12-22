@@ -137,7 +137,10 @@ def build(original, primary, backups, check=r.status, accept=suitable):
             if row.link in used or identity in seen or owners.get(row.link, brand) != brand:
                 continue
             seen.add(identity)
-            if not empty and (exact not in keys or results[exact][0] != 'current'):
+            if source == 'primary' and exact in results and results[exact][0] == 'current':
+                if row.link == current[exact][1].link:
+                    continue
+            elif not empty:
                 continue
             status = check(row)
             if status != 'OK':
@@ -146,7 +149,7 @@ def build(original, primary, backups, check=r.status, accept=suitable):
             if not accept(row, brand):
                 reasons['language or URL not confirmed'] += 1
                 continue
-            key = exact if exact in empty or not empty else empty[0]
+            key = exact if exact in empty or (source == 'primary' and exact in results and results[exact][0] == 'current') else empty[0]
             results[key] = source, row
             used.add(row.link)
         return results, reasons
