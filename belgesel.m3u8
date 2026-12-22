@@ -28,10 +28,7 @@ https://kool.ws/kool-iptv/play/420748756258a17d4693fc
 #EXTINF:-1 group-title="BELGESEL" tvg-id="DISCOVERY CHANNEL.tr" tvg-logo="https://feo.kablowebtv.com/resize/168A635D265A4328C2883FB4CD8FF/0/0/Vod/HLS/aaac1290-6d58-4036-b106-a7026a4c1bfc.png"  ,Discovery
 https://vavoo.to/live2/play3/695705778.m3u8
 #EXTINF:-1 group-title="BELGESEL" tvg-id="DISCOVERY CHANNEL B.tr" tvg-logo="https://feo.kablowebtv.com/resize/168A635D265A4328C2883FB4CD8FF/0/0/Vod/HLS/aaac1290-6d58-4036-b106-a7026a4c1bfc.png"  ,Discovery B
-#EXT-X-USER-AGENT:Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36
-#EXT-X-REFERER:https://kool.ws
-#EXT-X-ORIGIN:https://kool.ws
-https://kool.ws/kool-iptv/play/3079995901347079e2f045
+https://vavoo.to/live2/play3/3079995901.m3u8
 #EXTINF:-1 group-title="BELGESEL" tvg-id="DISCOVERY CHANNEL c.tr" tvg-logo="https://feo.kablowebtv.com/resize/168A635D265A4328C2883FB4CD8FF/0/0/Vod/HLS/aaac1290-6d58-4036-b106-a7026a4c1bfc.png"  ,Discovery c
 #EXT-X-USER-AGENT:Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36
 #EXT-X-REFERER:https://kool.ws
@@ -110,7 +107,4 @@ https://kool.ws/kool-iptv/play/2618455562938e9a0e0faf
 #EXT-X-ORIGIN:https://kool.ws
 https://65.108.239.207/viasathistory/index.m3u8
 #EXTINF:-1 group-title="BELGESEL" tvg-id="YabanTV a.tr" tvg-logo="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRR2EalQKrrB5JxrjDcEMHl-IXVYvYyv3Kqng&s"  ,Yaban TV a
-#EXT-X-USER-AGENT:VAVOO/2.6
-#EXT-X-REFERER:https://kool.ws
-#EXT-X-ORIGIN:https://kool.ws
-https://kool.ws/kool-iptv/play/178850393550c13d869fbf
+https://vavoo.to/live2/play3/4204615990.m3u8
