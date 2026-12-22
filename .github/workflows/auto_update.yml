@@ -38,6 +38,8 @@ jobs:
       - name: Verify channel URLs and media
         shell: python
         run: |
+          import os, sys
+          sys.path.insert(0, os.environ["GITHUB_WORKSPACE"])
           import refresh
           refresh.SOURCES['kanallar.m3u8'] = [
               'etumen/listeler/main/kanallar2.m3u8',
