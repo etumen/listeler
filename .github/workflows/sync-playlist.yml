@@ -27,7 +27,7 @@ jobs:
           curl -fsS --max-time 30 https://raw.githubusercontent.com/etumen/super-kanallar/50b099588d4f1b905d88b9c60bbce1a132da02e1/refresh.py -o refresh.py
           echo "b04e5e55e735956d61e7f4d9eda2d625fd36da93842d382b8525715a949d1ba5  refresh.py" | sha256sum -c -
       - name: Verify channel URLs and media
-        run: python refresh.py belgesel.m3u8
+        run: python sync_documentaries.py
       - name: Publish only the checked file
         env:
           GH_TOKEN: ${{ github.token }}
