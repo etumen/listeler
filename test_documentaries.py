@@ -2,77 +2,75 @@ import unittest
 from unittest.mock import patch
 import sync_documentaries as s
 
-r = s.r
-original = s.TARGET.read_text(encoding='utf-8')
-rows = r.parse(original)[1]
+BASE = 'https://vavoo.to/live2/play3/'
+FIRST = BASE + '100.m3u8'
+SECOND = BASE + '200.m3u8'
+NEW = BASE + '300.m3u8'
+TEXT = ('#EXTM3U\n#EXTINF:-1 group-title="BELGESEL",History\n' + FIRST +
+        '\n#EXTINF:-1 group-title="BELGESEL",History b\n'
+        '#EXT-X-ORIGIN:https://example.org\n' + SECOND + '\n')
 
 
-def entry(name, path):
-    return r.Entry(name, 'https://example.org/' + path, {}, -1, -1)
+def item(name='HISTORY CHANNEL HD (1)', link=NEW, group='Turkey'):
+    return dict(name=name, url=link, group=group)
 
 
-class Renewal(unittest.TestCase):
-    def test_all_groups_without_primary(self):
-        new = [entry(name, name) for name in sorted(s.BRANDS)]
-        result, stats, _ = s.build(original, ([], []), [new],
-                                   lambda x: 'OK' if x in new else 'HTTP 404', lambda *_: True)
-        out = r.parse(result)[1]
-        self.assertEqual([x.name for x in rows], [x.name for x in out])
-        self.assertEqual(stats['fallback'], 13)
-        self.assertEqual(len({x.link for x in out if 'example.org' in x.link}), 13)
-        for item in out:
-            if 'example.org' in item.link:
-                self.assertEqual(s.station(item.name), item.link.split('/')[-1])
+class TestRenewal(unittest.TestCase):
+    def run_case(self, status='HTTP 404', verdict='OK', candidates=None):
+        feed = s.directory(candidates if candidates is not None else [item()])
+        with patch.object(s.r, 'status', return_value='OK'):
+            return s.build(TEXT, [('Vavoo', feed)],
+                           lambda row: 'OK' if row.link == FIRST else status,
+                           lambda row: verdict)[0]
 
-    def test_preserve(self):
-        result, _, _ = s.build(original, r.parse(original), [[entry('Other', 'other')]], lambda _: 'OK')
-        self.assertEqual(original, result)
+    def test_no_change_if_healthy(self):
+        self.assertEqual(self.run_case('OK'), TEXT)
+
+    def test_same_playlist_and_remove_stale_headers(self):
+        out = self.run_case()
+        self.assertEqual(out, TEXT.split('#EXT-X-ORIGIN')[0] + NEW + '\n')
+        self.assertEqual(self.run_case(candidates=[item(link=FIRST)]), TEXT)
+
+    def test_temporary_or_unconfirmed(self):
+        for status in ('timeout', 'HTTP 403', 'HTTP 502', 'HTTP 429'):
+            self.assertEqual(self.run_case(status), TEXT)
+        for result in ('Turkish audio unconfirmed', 'no audio', 'no video'):
+            self.assertEqual(self.run_case(verdict=result), TEXT)
+
+    def test_identity_and_address(self):
+        invalid = [item('VIASAT HISTORY'), item('BBC EARTH PREMIERE (7)'),
+                   item(group='Germany'), item(link=NEW + '?token=x'),
+                   item(link='http://127.0.0.1/index.m3u8'),
+                   item(link='https://vavoo.to.example.org/live2/play3/1.m3u8')]
+        self.assertFalse(s.directory(invalid))
+        self.assertEqual(self.run_case(candidates=invalid), TEXT)
+        self.assertEqual(set(s.directory([item('4K TR: NATIONAL GEOGRAPHIC WILD HD (1)'),
+                                          item('DISCOVERY ID (7)')])), {'natgeowild', 'discoveryid'})
+
+    def test_language(self):
+        video = dict(codec_type='video', codec_name='h264')
+        def track(lang):
+            return dict(codec_type='audio', codec_name='aac', tags={'language': lang})
+        for lang in ['tr', 'tur', 'TUR']:
+            self.assertEqual(s.check_language([video, track(lang)]), 'OK')
+        for tracks in [[video], [track('tur')], [video, track('eng')],
+                       [video, track('')], [video, track('eng'), track('tur')]]:
+            self.assertNotEqual(s.check_language(tracks), 'OK')
+
+    def test_failed_recheck(self):
+        with patch.object(s.r, 'status', return_value='timeout'):
+            out = s.build(TEXT, [('Vavoo', s.directory([item()]))],
+                          lambda row: 'OK' if row.link == FIRST else 'HTTP 410',
+                          lambda row: 'OK')[0]
+        self.assertEqual(out, TEXT)
+
+    def test_outage(self):
         with self.assertRaises(ValueError):
-            s.build(original, ([], []), [], lambda _: 'TLS')
+            s.build(TEXT, [], lambda _: 'DNS')
 
-    def test_alias_and_no_cross_match(self):
-        new = entry('National Geographic Wild HD', 'wild')
-        result, _, _ = s.build(original, ([], []), [[new, new]],
-                               lambda x: 'OK' if x == new else 'TLS', lambda *_: True)
-        self.assertEqual([x.name for x in r.parse(result)[1] if x.link == new.link], ['Nat Geo Wild'])
-
-    def test_audio(self):
-        for lang, expected in [('en', False), ('tr', True), ('tur', True)]:
-            data = f'#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,DEFAULT=YES,LANGUAGE="{lang}"'
-            with patch.object(r, 'fetch', return_value=('', data.encode())):
-                self.assertEqual(s.suitable(entry('History', 'h'), 'history'), expected)
-        self.assertFalse(s.suitable(entry('Tarih TV', 't?token=x'), 'tarihtv'))
-
-    def test_region(self):
-        data = b'#EXTINF:-1 tvg-id="LoveNature.ca@HD",Love Nature\nhttps://example.org/x\n#EXTINF:-1 tvg-id="TarihTV.tr@HD",Tarih TV\nhttps://example.org/t'
-        with patch.object(r, 'fetch', return_value=('', data)):
-            self.assertEqual([x.name for x in s.directory('test')], ['tarihtv'])
-
-    def test_primary_replacement(self):
-        target = next(e for e in rows if e.name == 'BBC earth')
-        primary = r.parse(original.replace(target.link, 'https://example.org/fresh', 1))
-        result, stats, _ = s.build(original, primary, [], lambda _: 'OK', lambda *_: True)
-        self.assertEqual(stats['primary'], 1)
-        self.assertEqual(result, original.replace(target.link, 'https://example.org/fresh', 1))
-
-    def test_reject_unconfirmed(self):
-        new = entry('History', 'new')
-        result, _, _ = s.build(original, ([], []), [[new]],
-                               lambda x: 'OK' if x == new or x.name == 'Agro Tv' else 'TLS',
-                               lambda *_: False)
-        self.assertEqual(original, result)
-
-
-def live_recovery():
-    # In-memory only. Never write the deliberately broken input to the playlist.
-    broken = original
-    for row in rows:
-        if s.station(row.name) == 'agrotv':
-            broken = broken.replace(row.link, 'https://example.invalid/missing.m3u8')
-    assert broken != original
-    candidates = s.directory('https://raw.githubusercontent.com/iptv-org/iptv/master/streams/tr.m3u')
-    result, stats, _ = s.build(broken, ([], []), [candidates])
-    recovered = next(x for x in r.parse(result)[1] if s.station(x.name) == 'agrotv')
-    assert stats['fallback'] and r.status(recovered) == 'OK'
-    assert any(x.link == recovered.link and s.station(x.name) == 'agrotv' for x in candidates)
-    print('OK live Agro TV recovery from TR directory with primary offline')
+    def test_redirect_target_never_published(self):
+        row = s.directory([item()])['history'][0]
+        with patch.object(s.r, 'fetch', return_value=('https://temporary.invalid/session', b'G'*800)), \
+                patch.object(s, 'verify_tracks', return_value='OK'):
+            self.assertEqual(s.verify_new(row), 'OK')
+            self.assertEqual(row.link, NEW)

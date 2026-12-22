@@ -1,5 +1,9 @@
-"""Build the existing SuperTV documentary playlist with Uğur's feed first."""
+"""Renew only failed SuperTV documentary entries in place."""
 import concurrent.futures
+import json
+import subprocess
+import time
+from urllib.parse import urlsplit, urljoin
 import http.client
 import os
 import pathlib
@@ -30,186 +34,228 @@ def index(feed):
     return result
 
 
-
-# Match editions explicitly. A language directory can include multilingual
-# international streams, so membership alone is never sufficient.
-ALIASES = {
-    'nationalgeographic': 'natgeo', 'nationalgeographicwild': 'natgeowild',
-    'natgeographic': 'natgeo', 'investigationdiscovery': 'discoveryid',
-    'discoverychannel': 'discovery', 'historychannel': 'history',
-    'trtgenc': 'trtgenç',
+# The TV app consumes one playlist. Never publish temporary redirect targets.
+ERRORS = (ValueError, OSError, http.client.HTTPException, RuntimeError, OverflowError,
+          subprocess.SubprocessError, RecursionError)
+VAVOO = re.compile(r'https://vavoo[.]to/live2/play[0-9]*/[A-Za-z0-9_-]+(?:[.]m3u8)?')
+STATIONS = {
+    'TARIH TV': 'tarihtv', 'BBC EARTH': 'bbcearth',
+    'HISTORY': 'history', 'HISTORY CHANNEL': 'history',
+    'DISCOVERY CHANNEL': 'discovery', 'DISCOVERY': 'discovery',
+    'DISCOVERY ID': 'discoveryid', 'INVESTIGATION DISCOVERY': 'discoveryid',
+    'NAT GEO WILD': 'natgeowild', 'NATIONAL GEOGRAPHIC WILD': 'natgeowild',
+    'NAT GEO': 'natgeo', 'NATIONAL GEOGRAPHIC': 'natgeo',
+    'LOVE NATURE': 'lovenature', 'YABAN': 'yabantv', 'YABAN TV': 'yabantv',
+    'TRT GENÇ': 'trtgenç', 'TRT GENC': 'trtgenç', 'TRT BELGESEL': 'trtbelgesel',
+    'AGRO TV': 'agrotv', 'VAV TV': 'vavtv',
 }
-LOCAL = {'tarihtv', 'yabantv', 'agrotv', 'vavtv', 'trtgenç', 'trtbelgesel'}
-BRANDS = LOCAL | {'history', 'bbcearth', 'discovery', 'discoveryid',
-                  'natgeo', 'natgeowild', 'lovenature'}
-ERRORS = (ValueError, OSError, http.client.HTTPException, RuntimeError, OverflowError)
 
 
-def station(name):
-    base = re.sub(r'\s+[abcd]$', '', name.strip(), flags=re.I)
-    key = r.key(re.sub(r'\s*(?:\((?:\d+p|HD|FHD)\)| HD| FHD)$', '', base, flags=re.I))
-    return ALIASES.get(key, key)
+def family(name):
+    return r.key(re.sub(r'\s+[a-d]$', '', name, flags=re.I))
 
 
-def directory(address):
-    _, data = r.fetch(address, {}, 1000000)
-    if len(data) >= 1000000:
-        raise ValueError('Oversized directory')
-    lines = data.decode('utf-8-sig').splitlines()
-    rows = []
-    for line, link in zip(lines, lines[1:]):
-        if not line.startswith('#EXTINF:') or '[' in line or not link.startswith('https://'):
+def directory(data):
+    if not isinstance(data, list):
+        raise ValueError('Invalid directory')
+    out = {}
+    for item in data:
+        if not isinstance(item, dict) or item.get('group') != 'Turkey':
             continue
-        match = re.search(r'tvg-id="(\w+)\.(\w+)@(\w+)"', line)
-        if not match:
+        name, link = item.get('name'), item.get('url')
+        if not isinstance(name, str) or not isinstance(link, str) or not VAVOO.fullmatch(link):
             continue
-        brand, region, edition = match.groups()
-        name = station(brand)
-        if name not in BRANDS or (region != 'tr' and edition.lower() not in ('turkey', 'turkiye', 'tr')):
-            continue
-        rows.append(r.Entry(name, link.strip(), {}, -1, -1))
-    return rows
+        name = re.sub(r'^4K TR:\s*', '', name.upper().strip())
+        name = re.sub(r'\s+\(\d+\)$', '', name)
+        name = re.sub(r'\s+(?:FHD|UHD|HD\+?|HEVC|RAW|4K)$', '', name)
+        brand = STATIONS.get(name)
+        if brand:
+            out.setdefault(brand, []).append(r.Entry(brand, link, {}, -1, -1))
+    return out
 
 
-def suitable(row, brand):
-    from urllib.parse import urlsplit
+def load_directory():
+    conn = http.client.HTTPSConnection('vavoo.to', timeout=20)
     try:
-        uri = urlsplit(row.link)
-        if (uri.scheme != 'https' or not uri.hostname or uri.username is not None
-                or uri.query or uri.fragment or re.search(r'[\s\\|]', row.link)
-                or re.search(r'(?i)(?:token|signature|expires|auth)=', uri.path)
-                or any('?' in v or '\r' in v or '\n' in v for v in row.headers.values())):
-            return False
-        if brand in LOCAL:
-            return True
-        # Only accept a new international brand with explicit Turkish default audio.
-        _, data = r.fetch(row.link, row.headers, 262144)
-        tracks = [line for line in data.decode('utf-8-sig').splitlines()
-                  if line.startswith('#EXT-X-MEDIA:') and 'TYPE=AUDIO' in line]
-        defaults = [line for line in tracks if re.search(r',DEFAULT=YES(?:,|$)', line)]
-        return bool(defaults) and all(re.search(r',LANGUAGE="(?:tr|tur|tr-TR)"', t, re.I)
-                                      for t in defaults)
-    except ERRORS:
-        return False
+        conn.request('GET', '/live2/index?countries=all&output=json',
+                     headers={'Accept': 'application/json'})
+        res = conn.getresponse()
+        if res.status != 200:
+            raise ValueError('Directory unavailable')
+        data = res.read(25000001)
+        if len(data) > 25000000:
+            raise ValueError('Oversized directory')
+        result = directory(json.loads(data))
+        if not result:
+            raise ValueError('Empty directory')
+        return result
+    finally:
+        conn.close()
 
 
-def build(original, primary, backups, check=r.status, accept=suitable):
-    current = index(r.parse(original))
-    try:
-        first = index(primary)
-        if len(first) < 20 or len(first.keys() & current.keys()) * 5 < len(current) * 4:
-            raise ValueError('Incomplete primary')
-    except ERRORS:
-        print('::warning::Primary unavailable or incomplete; checking alternatives')
-        first = {}
-    groups = {}
-    for key, (_, row) in current.items():
-        groups.setdefault(station(row.name), []).append(key)
-    owners = {row.link: station(row.name) for _, row in current.values()}
+def eligible(row, trusted_hosts):
+    uri = urlsplit(row.link)
+    if uri.hostname == 'vavoo.to':
+        return not row.headers and bool(VAVOO.fullmatch(row.link))
+    return (uri.scheme == 'https' and uri.hostname in trusted_hosts and not row.headers
+            and uri.username is None and uri.port in (None, 443) and not uri.query
+            and not uri.fragment and bool(re.fullmatch(r'/[A-Za-z0-9_./-]+\.m3u8', uri.path))
+            and not re.search(r'[A-Za-z0-9_-]{48,}', uri.path))
 
-    def select(brand):
-        keys = groups[brand]
-        results = {}
-        used = set()
-        reasons = Counter()
-        candidates = []
-        for key in keys:
-            if key in first:
-                candidates.append(('primary', first[key][1]))
-        for rows in backups:
-            candidates.extend(('fallback', row) for row in rows if station(row.name) == brand)
-        # Reserve working variants before allocating replacements.
-        for key in keys:
-            prior = current[key][1]
-            status = check(prior)
-            if status == 'OK':
-                results[key] = 'current', prior
-                used.add(prior.link)
-            else:
-                reasons[status] += 1
-        seen = set()
-        for source, row in candidates:
-            exact = r.key(row.name)
-            empty = [k for k in keys if k not in results]
-            if not empty and source != 'primary':
-                break
-            identity = row.link, tuple(sorted(row.headers.items()))
-            if row.link in used or identity in seen or owners.get(row.link, brand) != brand:
-                continue
-            seen.add(identity)
-            if source == 'primary' and exact in results and results[exact][0] == 'current':
-                if row.link == current[exact][1].link:
-                    continue
-            elif not empty:
-                continue
-            status = check(row)
-            if status != 'OK':
-                reasons[status] += 1
-                continue
-            if not accept(row, brand):
-                reasons['language or URL not confirmed'] += 1
-                continue
-            key = exact if exact in empty or (source == 'primary' and exact in results and results[exact][0] == 'current') else empty[0]
-            results[key] = source, row
-            used.add(row.link)
-        return results, reasons
 
-    selected = {}
-    report = []
-    with concurrent.futures.ThreadPoolExecutor(5) as pool:
-        for brand, (results, reasons) in zip(groups, pool.map(select, groups)):
-            selected.update(results)
-            name = current[groups[brand][0]][1].name
-            detail = ', '.join(f'{msg} ({n})' for msg, n in reasons.items()) or '-'
-            report.append(f'| {name} | {len(results)}/{len(groups[brand])} | {detail} |')
-    if not selected:
-        raise ValueError('No playable media; preserving published file')
-    output = ['#EXTM3U']
-    expected = []
-    summary = Counter()
-    for key, (info, prior) in current.items():
-        source, row = selected.get(key, ('unresolved', prior))
-        summary[source] += 1
-        output.append(info)
-        for tag, header in list(r.HEADERS.items())[2:]:
-            if header in row.headers:
-                output.append(tag + row.headers[header])
-        output.append(row.link)
-        expected.append((key, row.link, row.headers))
-    text = '\n'.join(output) + '\n'
-    actual = [(r.key(x.name), x.link, x.headers) for x in r.parse(text)[1]]
-    if actual != expected or list(index(r.parse(text))) != list(current):
-        raise ValueError('Output verification failed')
-    return text if summary['primary'] or summary['fallback'] else original, summary, report
+def verify_tracks(sample):
+    # ffprobe only sees a bounded local buffer. It cannot open an external playlist.
+    if len(sample) < 564 or sample[:377:188] != b'GGG':
+        return 'invalid media'
+    cmd = ['ffprobe', '-v', 'error', '-protocol_whitelist', 'pipe', '-f', 'mpegts',
+           '-show_entries', 'stream=codec_type,codec_name:stream_tags=language:stream_disposition=default',
+           '-of', 'json', 'pipe:0']
+    p = subprocess.run(cmd, input=sample, capture_output=True, timeout=8)
+    if p.returncode:
+        return 'unreadable media'
+    return check_language(json.loads(p.stdout).get('streams', []))
+
+
+def check_language(streams):
+    if not any(t.get('codec_type') == 'video' and t.get('codec_name') for t in streams):
+        return 'no video'
+    audio = [t for t in streams if t.get('codec_type') == 'audio' and t.get('codec_name')]
+    if not audio:
+        return 'no audio'
+    defaults = [t for t in audio if t.get('disposition', {}).get('default')] or audio
+    if not all(str(t.get('tags', {}).get('language', '')).lower() in ('tr', 'tur', 'tr-tr')
+               for t in defaults):
+        return 'Turkish audio unconfirmed'
+    return 'OK'
+
+
+def verify_new(row):
+    u = row.link
+    for _ in range(4):
+        u, data = r.fetch(u, {}, 1000000)
+        if not data.lstrip(b'\xef\xbb\xbf \r\n').startswith(b'#EXTM3U'):
+            return verify_tracks(data)
+        manifest = data.decode('utf-8-sig')
+        if re.search(r'#EXT-X-(?:SESSION-)?KEY:(?!METHOD=NONE(?:,|$))', manifest, re.M):
+            return 'encrypted'
+        if re.search(r'#EXT-X-MEDIA:.*TYPE=AUDIO', manifest):
+            return 'separate audio unconfirmed'
+        links = [line.strip() for line in manifest.splitlines()
+                 if line.strip() and not line.strip().startswith('#')]
+        if not links:
+            return 'empty HLS'
+        u = urljoin(u, links[-2] if '#EXTINF:' in manifest and len(links) > 1 else links[0])
+    return 'HLS depth'
+
+
+def existing(row):
+    status = r.status(row)
+    if status != 'OK':
+        # The pinned probe normally caches failures; take a fresh sample.
+        time.sleep(1)
+        status = r.probe.__wrapped__(row.link, tuple(sorted(row.headers.items())))
+    return status
+
+
+def build(original, feeds, check=existing, verify=verify_new):
+    parsed = r.parse(original)
+    current = index(parsed)
+    if not current:
+        raise ValueError('Empty target')
+    rows = parsed[1]
+    used = {x.link for x in rows}
+    hosts = {urlsplit(x.link).hostname for x in rows}
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        statuses = list(pool.map(check, rows))
+    if 'OK' not in statuses:
+        raise ValueError('All current checks failed; refusing mass changes')
+
+    lines = original.splitlines(keepends=True)
+    summary, report, cache, changes = Counter(), [], {}, {}
+    for row, status in zip(rows, statuses):
+        reason = 'working'
+        if status != 'OK':
+            # Do not replace region-limited or intermittently slow working streams.
+            reason = 'preserved'
+            if status in ('HTTP 404', 'HTTP 410', 'not media', 'TLS', 'DNS', 'empty HLS'):
+                reason = 'unresolved'
+                for label, feed in feeds:
+                    for candidate in feed.get(family(row.name), [])[:12]:
+                        link = candidate.link
+                        if link in used:
+                            continue
+                        try:
+                            if not eligible(candidate, hosts):
+                                continue
+                            if link not in cache:
+                                cache[link] = verify(candidate)
+                            if cache[link] != 'OK':
+                                continue
+                            # Re-open the stable entry, not its transient destination.
+                            if r.status(candidate) != 'OK':
+                                continue
+                        except ERRORS:
+                            cache[link] = 'unavailable'
+                            continue
+                        changes[row.index] = (row, link)
+                        used.add(link)
+                        reason = label
+                        break
+                    if row.index in changes:
+                        break
+        summary[reason] += 1
+        name = re.sub(r'[^\w .,-]', '', row.name)[:70]
+        report.append(f'| {name} | {status} | {reason} |')
+
+    for i in sorted(changes, reverse=True):
+        row, link = changes[i]
+        block = lines[row.info+1:i]
+        if any(not line.startswith(tuple(r.HEADERS)) for line in block):
+            raise ValueError('Unexpected channel metadata')
+        lines[row.info+1:i+1] = [link + ('\r\n' if lines[i].endswith('\r\n') else '\n')]
+    text = ''.join(lines)
+    result = r.parse(text)
+    if list(index(result)) != list(current):
+        raise ValueError('Channel identity or order changed')
+    for old, new in zip(rows, result[1]):
+        expected = (changes[old.index][1], {}) if old.index in changes else (old.link, old.headers)
+        if (new.link, new.headers) != expected:
+            raise ValueError('Unexpected stream or header change')
+    print('Candidate checks:', dict(Counter(cache.values())))
+    return text, summary, report
 
 
 def main():
+    original = TARGET.read_bytes().decode('utf-8')
+    feeds = []
     try:
-        primary = read_feed(PRIMARY)
+        feeds.append(('Vavoo', load_directory()))
+        print('Vavoo Turkey candidates:', sum(map(len, feeds[0][1].values())))
     except ERRORS:
-        primary = ([], [])
-    backups = []
-    for source in ['ftm2941/listeler/main/belgesel.m3u8', 'etumen/super-kanallar/main/boncuk',
-                   'https://raw.githubusercontent.com/iptv-org/iptv/master/streams/tr.m3u',
-                   'https://iptv-org.github.io/iptv/languages/tur.m3u',
-                   'https://iptv-org.github.io/iptv/countries/tr.m3u']:
+        print('::warning::Vavoo directory unavailable')
+    for label, source in [('Ugur', PRIMARY), ('FTM', 'ftm2941/listeler/main/belgesel.m3u8'),
+                          ('Boncuk', 'etumen/super-kanallar/main/boncuk'), ('TR', None)]:
         try:
-            backups.append(directory(source) if source.startswith('https:') else read_feed(source)[1])
+            rows = read_feed(source)[1] if source else r.public_tr()
+            feed = {}
+            for row in rows:
+                feed.setdefault(family(row.name), []).append(row)
+            feeds.append((label, feed))
         except ERRORS:
-            print('::warning::Fallback unavailable')
-    original = TARGET.read_text(encoding='utf-8')
-    text, stats, report = build(original, primary, backups)
-    title = 'Ugur primary: ' + str(dict(stats))
+            print('::warning::Fallback unavailable: ' + label)
+    text, stats, report = build(original, feeds)
+    title = 'Documentary check: ' + str(dict(stats))
     print(title)
     for line in report:
         print(line)
-    if stats['unresolved']:
-        print('::warning::Unverified entries kept unchanged')
+    if not feeds or feeds[0][0] != 'Vavoo':
+        raise ValueError('No Vavoo directory; publication suspended')
     if 'GITHUB_STEP_SUMMARY' in os.environ:
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f:
-            print('## ' + title, '', '| Channel | Verified | Rejected checks |', '|---|---|---|', *report, sep='\n', file=f)
+            print('## ' + title, '', '| Channel | Current | Result |', '|---|---|---|',
+                  *report, sep='\n', file=f)
     if original != text:
-        TARGET.write_text(text, encoding='utf-8', newline='\n')
+        TARGET.write_bytes(text.encode('utf-8'))
 
 
 if __name__ == '__main__':
