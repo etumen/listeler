@@ -30,10 +30,7 @@ https://vavoo.to/live2/play3/695705778.m3u8
 #EXTINF:-1 group-title="BELGESEL" tvg-id="DISCOVERY CHANNEL B.tr" tvg-logo="https://feo.kablowebtv.com/resize/168A635D265A4328C2883FB4CD8FF/0/0/Vod/HLS/aaac1290-6d58-4036-b106-a7026a4c1bfc.png"  ,Discovery B
 https://vavoo.to/live2/play3/3079995901.m3u8
 #EXTINF:-1 group-title="BELGESEL" tvg-id="DISCOVERY CHANNEL c.tr" tvg-logo="https://feo.kablowebtv.com/resize/168A635D265A4328C2883FB4CD8FF/0/0/Vod/HLS/aaac1290-6d58-4036-b106-a7026a4c1bfc.png"  ,Discovery c
-#EXT-X-USER-AGENT:Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36
-#EXT-X-REFERER:https://kool.ws
-#EXT-X-ORIGIN:https://kool.ws
-https://65.108.239.207/discovery/index.m3u8
+https://vavoo.to/live2/play3/4017734592.m3u8
 #EXTINF:-1 group-title="BELGESEL" tvg-id="DISCOVERY ID.tr" tvg-logo="https://feo.kablowebtv.com/resize/168A635D265A4328C2883FB4CD8FF/0/0/Vod/HLS/539be808-86e7-4ed2-aa0b-130dbc1ac450.png" ,Discovery ID
 https://vavoo.to/live2/play3/2095404060.m3u8
 #EXTINF:-1 group-title="BELGESEL" tvg-id="DISCOVERY ID b.tr" tvg-logo="https://feo.kablowebtv.com/resize/168A635D265A4328C2883FB4CD8FF/0/0/Vod/HLS/539be808-86e7-4ed2-aa0b-130dbc1ac450.png" ,Discovery ID b
