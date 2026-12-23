@@ -10,7 +10,7 @@ import subprocess
 import time
 from urllib.parse import urljoin
 
-import refresh as r
+import cinema_refresh as r
 
 TARGET = pathlib.Path('sinema.m3u8')
 PERMANENT = {'HTTP 404', 'HTTP 410', 'not media', 'empty HLS'}
@@ -129,12 +129,20 @@ def validate(text):
 
 
 def check(row):
+    # Bypass the validator's cache for every retry.
     first = r.status(row)
-    if first == 'OK':
-        return first
-    time.sleep(1)
-    second = r.probe.__wrapped__(row.link, ())
-    return second if first == second or second == 'OK' else 'unstable'
+    status = first
+    for attempt in range(1, 4):
+        if status == 'OK':
+            break
+        time.sleep(10)
+        status = r.probe.__wrapped__(row.link, ())
+        print(f'{row.name}: retry {attempt}/3: {status}', flush=True)
+        if status == 'OK':
+            return status
+        if first != status:
+            first = 'unstable'
+    return first
 
 
 def build(original, feed):

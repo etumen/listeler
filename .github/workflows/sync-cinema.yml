@@ -21,7 +21,7 @@ jobs:
     permissions:
       contents: write
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -33,6 +33,9 @@ jobs:
         run: |
           curl -fsS --max-time 30 https://raw.githubusercontent.com/etumen/super-kanallar/50b099588d4f1b905d88b9c60bbce1a132da02e1/refresh.py -o refresh.py
           echo "b04e5e55e735956d61e7f4d9eda2d625fd36da93842d382b8525715a949d1ba5  refresh.py" | sha256sum -c -
+          # Only the cinema job uses this private copy of the verified validator.
+          test "$(grep -o 'timeout=6' refresh.py | wc -l)" -eq 3
+          sed 's/timeout=6/timeout=15/g' refresh.py > cinema_refresh.py
       - name: Verify dependencies and test renewal
         run: |
           if ! command -v ffprobe >/dev/null; then

@@ -66,3 +66,23 @@ class Cinema(unittest.TestCase):
         with self.assertRaises(ValueError):
             c.validate(TEXT.replace('SİNEMA', 'BELGESEL'))
         self.assertEqual(c.TARGET.name, 'sinema.m3u8')
+
+    def test_retries(self):
+        row = c.validate(TEXT)[0]
+        for first, retries, expected in [
+            ('OK', [], 'OK'),
+            ('timeout', ['OK'], 'OK'),
+            ('timeout', ['timeout', 'OK'], 'OK'),
+            ('timeout', ['timeout', 'timeout', 'OK'], 'OK'),
+            ('timeout', ['timeout'] * 3, 'timeout'),
+            ('HTTP 404', ['HTTP 404'] * 3, 'HTTP 404'),
+            ('HTTP 404', ['timeout', 'HTTP 404', 'HTTP 404'], 'unstable'),
+        ]:
+            with (self.subTest(first=first, retries=retries),
+                    patch.object(c.r, 'status', return_value=first) as start,
+                    patch.object(c.r.probe, '__wrapped__', side_effect=retries) as fresh,
+                    patch.object(c.time, 'sleep') as delay):
+                self.assertEqual(c.check(row), expected)
+                start.assert_called_once_with(row)
+                self.assertEqual(fresh.call_count, len(retries))
+                self.assertEqual([x.args for x in delay.call_args_list], [(10,)] * len(retries))
