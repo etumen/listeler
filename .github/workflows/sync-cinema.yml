@@ -1,0 +1,54 @@
+name: Sync sinema.m3u8
+on:
+  schedule:
+    - cron: '38 */3 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Check without publishing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+concurrency:
+  group: refresh-sinema.m3u8
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/test/documentary-renewal')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Load pinned validator
+        run: |
+          curl -fsS --max-time 30 https://raw.githubusercontent.com/etumen/super-kanallar/50b099588d4f1b905d88b9c60bbce1a132da02e1/refresh.py -o refresh.py
+          echo "b04e5e55e735956d61e7f4d9eda2d625fd36da93842d382b8525715a949d1ba5  refresh.py" | sha256sum -c -
+      - name: Verify dependencies and test renewal
+        run: |
+          if ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          python -m unittest -v test_cinema test_documentaries
+      - name: Verify channel URLs and media
+        run: python sync_cinema.py
+      - name: Publish only the checked file
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || !inputs.dry_run)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          file=sinema.m3u8
+          git diff --quiet -- "$file" && exit 0
+          sha=$(git rev-parse "HEAD:$file")
+          base64 -w0 "$file" | jq -Rs --arg sha "$sha" --arg msg "Refresh verified streams in $file" '{content:.,sha:$sha,branch:"main",message:$msg}' | gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$file" --input - --jq .commit.sha
