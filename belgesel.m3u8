@@ -12,10 +12,7 @@ http://65.108.239.207/tarihtv/index.m3u8
 #EXTINF:-1 group-title="BELGESEL" tvg-id="BBC EARTH.tr" tvg-logo="https://www.creativeboom.com/upload/articles/8f/8f6cd51ec38e4f9ccab6a7350ba42d4ca9c429da_1280.png"  ,BBC earth
 https://vavoo.to/live2/play3/2228496856.m3u8
 #EXTINF:-1 group-title="BELGESEL" tvg-id="BBC EARTH b.tr" tvg-logo="https://www.creativeboom.com/upload/articles/8f/8f6cd51ec38e4f9ccab6a7350ba42d4ca9c429da_1280.png"  ,BBC earth b
-#EXT-X-USER-AGENT:VAVOO/2.6
-#EXT-X-REFERER:https://kool.ws
-#EXT-X-ORIGIN:https://kool.ws
-https://kool.ws/kool-iptv/play/22284968562a623d1b95b4
+https://vavoo.to/live2/play3/2618455562.m3u8
 #EXTINF:-1 group-title="BELGESEL" tvg-id="VIASAT HISTORY.tr" tvg-logo="https://www.dsmart.com.tr/api/v1/public/images/kanallar/History%20Logo%20on%20Black%20BG.PNG" ,History
 https://vavoo.to/live2/play3/4207487562.m3u8
 #EXTINF:-1 group-title="BELGESEL" tvg-id="VIASAT HISTORY b.tr" tvg-logo="https://www.dsmart.com.tr/api/v1/public/images/kanallar/History%20Logo%20on%20Black%20BG.PNG" ,History b
